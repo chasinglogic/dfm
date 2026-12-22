@@ -362,9 +362,18 @@ func (p *Profile) Sync(commitMessage string) error {
 	}
 
 	fmt.Println("Syncing", p.GetLocation())
-	if !p.isDirty() || p.config.PullOnly {
-		logger.Debug().Str("location", p.config.Location).Msg("working tree clean or pull-only; pulling")
+	if p.config.PullOnly {
+		logger.Debug().Str("location", p.config.Location).Msg("profile is pull-only; pulling")
 		if err := utils.RunIn(p.config.Location, "git", "pull", "--ff-only"); err != nil {
+			return err
+		}
+	} else if !p.isDirty() {
+		logger.Debug().Str("location", p.config.Location).Msg("working tree clean; pulling and pushing")
+		if err := utils.RunIn(p.config.Location, "git", "pull", "--rebase"); err != nil {
+			return err
+		}
+
+		if err := utils.RunIn(p.config.Location, "git", "push"); err != nil {
 			return err
 		}
 	} else {
